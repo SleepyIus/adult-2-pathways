@@ -1,0 +1,14 @@
+/* Video explanations stay inside the teaching card they support. */
+.inline-videos{margin-top:28px}
+.inline-videos .video-card{padding:22px 0 4px;border-top:1px solid var(--line);min-width:0}
+.inline-videos .video-card+.video-card{margin-top:24px}
+.video-card h3{font-size:1.1rem;line-height:1.45;margin:8px 0 12px}
+.video-card .eyebrow{font-size:.78rem;margin:0 0 8px;color:var(--teal)}
+.video-card .video-focus{font-size:.95rem;color:var(--muted)}
+.video-card .button-row{align-items:center;margin:16px 0 0}
+.video-card .text-button{display:inline-flex;align-items:center;min-height:44px;font-size:.9rem}
+.video-frame{margin-top:18px;width:100%;aspect-ratio:16/9;min-height:200px;background:#000;border-radius:8px;overflow:hidden}
+.video-frame iframe{display:block;border:0;width:100%;height:100%;min-height:200px}
+.video-card .video-fallback{font-size:.85rem;margin-top:12px}
+@media(max-width:640px){.inline-videos{margin-top:22px}.video-card .button-row{gap:8px 14px}}
+@media print{.inline-videos{display:none}}
