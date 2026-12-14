@@ -182,7 +182,7 @@
         const input=choice.querySelector('input'),label=choice.querySelector(':scope > span');
         if(input&&label&&!input.hasAttribute('aria-label'))input.setAttribute('aria-label',label.textContent);
       }
-      const assign=(selector,prefix)=>card.querySelectorAll(selector).forEach((node,i)=>{node.dataset.highlightBlock=prefix+'-'+i;});
+      const assign=(selector,prefix)=>card.querySelectorAll(selector).forEach((node,i)=>{node.dataset.highlightBlock=prefix+'-'+((prefix==='term'||prefix==='definition')?(node.closest('[data-term-index]')?.dataset.termIndex??i):i);});
       assign('#idea-title','title');assign('.idea-body','body');assign('.teaching-sequence li','sequence');
       assign('.definition-card dt','term');assign('.definition-card dd','definition');
       assign('.source-note h3','note-title');assign('.source-note p','note-body');

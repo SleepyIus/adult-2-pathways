@@ -1,0 +1,31 @@
+.sn-review {
+  margin: 1rem 0;
+  padding: 0 1rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.sn-review summary {
+  cursor: pointer;
+  font-size: .94rem;
+  line-height: 1.5;
+  padding: .72rem 0;
+  min-height: 48px;
+  font-weight: 500;
+}
+.sn-review summary::marker, .sn-label {color:var(--teal)}
+.sn-review .sn-label {font-weight:700}
+.sn-review[open] summary {border-bottom:1px solid var(--line)}
+.sn-review .sn-cue {font-size:1rem;line-height:1.65;margin:.75rem 0}
+.sn-reference {font-size:.84rem;line-height:1.55;overflow-wrap:anywhere;text-align:left}
+.sn-name {font-weight:650}
+.sn-course-note {margin:.5rem 0 .2rem;border-left:3px solid var(--gold);padding-left:.6rem;color:var(--ink)}
+.sn-review .sn-reference {background:var(--bg);padding:.65rem .8rem .2rem;border-radius:9px;margin-bottom:1rem}
+.sn-reference .muted {font-size:inherit}
+.sn-file .text-button {font-size:.88rem;display:inline-flex;align-items:center;min-height:44px;padding:0}
+.sn-file span {display:block;padding-bottom:.6rem}
+.sn-sources h4 {margin-bottom:.3rem}
+@media(max-width:480px){.sn-review{padding:0 .7rem}.sn-review .sn-reference{padding:.6rem .65rem .15rem}}

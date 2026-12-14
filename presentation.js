@@ -78,7 +78,7 @@
     const selected = row === null ? value.includes(i) : value[row]?.includes(i);
     const correct = row === null ? q.key.includes(i) : q.key[row].includes(i);
     const st = status(correct,selected,result);
-    return `<label class="choice ${st.className}"><input type="${(row !== null&&!q.exclusive) || ['A','S'].includes(q.fmt)?'checkbox':'radio'}" ${row === null?'name="answer"':`data-row="${row}" name="row-${row}"`} value="${i}" ${selected?'checked':''}><span><span class="choice-letter">${letter(i)}.</span> ${esc(q.choices[i])}${st.label?`<span class="choice-result">${st.label}</span>`:''}</span></label>`;
+    return `<label class="choice ${st.className}"><input type="${(row !== null&&!q.exclusive) || ['A','S'].includes(q.fmt)?'checkbox':'radio'}" ${row === null?'name="answer"':`data-row="${row}" name="row-${row}"`} value="${i}" ${selected?'checked':''}><span><span class="choice-letter">${letter(i)}.</span> ${esc(q.choices[i])}${q.visual_choice?window.ADULT_DATA.strips[i]:""}${st.label?`<span class="choice-result">${st.label}</span>`:''}</span></label>`;
   }
   function questionFields(q,value,result) {
     if (q.fmt === 'X') return q.rows.map((row,i) => {const st=result?rowStatus(value[i],q.key[i]):null;return `<fieldset class="matrix-row ${st?'matrix-'+st.kind:''}"><legend>${i+1}. ${esc(row)}${st?`<span class="row-status status-${st.kind}">${st.label}</span>`:''}</legend>${q.choices.map((_,j) => choice(q,value,result,j,i)).join('')}</fieldset>`;}).join('');

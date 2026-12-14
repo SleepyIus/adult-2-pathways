@@ -1,7 +1,7 @@
 /* Pure scoring and progress helpers. Existing version-1 high-yield progress stays valid. */
 (function (root) {
   'use strict';
-  const fresh = () => ({version:1,last:null,pathLast:{},read:{},attempts:{},drafts:{},completed:{},missed:[],review:null,highlights:{},ecg:{},reflection:{},confidence:{},notes:{}});
+  const fresh = () => ({version:1,layout:2,last:null,pathLast:{},read:{},attempts:{},drafts:{},completed:{},missed:[],review:null,highlights:{},ecg:{},reflection:{},confidence:{},notes:{}});
   const highlightColors=['yellow','green','blue','pink'];
   const highlightStyles=[...highlightColors,'underline','strike'];
   const highlightStyle=h=>h.style||'yellow';
@@ -93,6 +93,16 @@
   function normalize(raw,data){
     if(!raw||raw.version!==1)return fresh();
     const state=fresh(),lessons=new Map(data.lessons.map(l=>[l.id,l])),steps=new Set([...data.lessons.flatMap(l=>l.steps.map(s=>s.id)),...(data.highlightScreens||[])]),questions=new Map(data.lessons.flatMap(l=>l.checks.map(q=>[q.id,q])));
+    if(raw.layout!==2){
+      const move=loc=>{
+        if(loc?.mode!=='lesson'||!Number.isInteger(loc.index))return loc;
+        const l=lessons.get(loc.lesson),id=l?.legacy?.[loc.index];
+        if(!id)return loc;
+        const index=[...l.steps,...l.checks,{id:'recap'}].findIndex(x=>x.id===id);
+        return index<0?loc:{...loc,index};
+      };
+      raw={...raw,last:move(raw.last),pathLast:Object.fromEntries(Object.entries(raw.pathLast||{}).map(([k,v])=>[k,move(v)])),review:raw.review?{...raw.review,returnTo:move(raw.review.returnTo)}:raw.review};
+    }
     for(const [id,entries] of Object.entries(raw.highlights||{})){
       if(steps.has(id)||questions.has(id)){const ranges=highlightRanges(entries);if(ranges.length)state.highlights[id]=ranges;}
     }
