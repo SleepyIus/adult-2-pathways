@@ -7,25 +7,89 @@
   border-radius: 12px;
   text-align: left;
   overflow-wrap: anywhere;
+  min-width:0;
 }
 .sn-review summary {
-  cursor: pointer;
-  font-size: .94rem;
-  line-height: 1.5;
-  padding: .72rem 0;
-  min-height: 48px;
-  font-weight: 500;
+  display:flex;gap:.6rem;align-items:center;justify-content:space-between;
+  cursor:pointer;font-size:.94rem;line-height:1.45;padding:.8rem 0;
+  min-height:48px;list-style:none;
 }
-.sn-review summary::marker, .sn-label {color:var(--teal)}
-.sn-review .sn-label {font-weight:700}
+.sn-review summary::-webkit-details-marker{display:none}
+.sn-review .sn-label,.sn-switch{color:var(--teal);font-weight:700;font-size:.8rem}
+.sn-lesson{padding-block:.8rem}
+.sn-heading{display:block;min-width:0}
+.sn-topic{display:block;font-weight:650;line-height:1.35;margin-top:.15rem}
+.sn-switch{font-size:.78rem;white-space:nowrap;flex:none;background:var(--pale);border-radius:9px;
+  padding:.55rem .7rem;display:inline-flex;align-items:center;min-height:44px}
+.sn-disclosure:not([open]) .sn-hide,.sn-disclosure[open] .sn-show{display:none}
+.sn-disclosure summary:hover .sn-switch{box-shadow:inset 0 0 0 1px var(--teal)}
+.sn-switch::after{content:"";display:inline-block;border:solid currentColor;border-width:0 2px 2px 0;
+  width:.42em;height:.42em;transform:rotate(45deg);margin:0 .2rem .16rem .48rem}
+.sn-disclosure[open] .sn-switch::after{transform:rotate(225deg);margin-bottom:0}
 .sn-review[open] summary {border-bottom:1px solid var(--line)}
-.sn-review .sn-cue {font-size:1rem;line-height:1.65;margin:.75rem 0}
-.sn-reference {font-size:.84rem;line-height:1.55;overflow-wrap:anywhere;text-align:left}
+.sn-review .sn-cue {font-size:1rem;line-height:1.6;margin:.75rem 0;color:var(--ink)}
+.sn-lesson summary{padding:.65rem 0 0;border-top:1px solid var(--line)}
+.sn-reference {display:block;min-width:0;font-size:.85rem;line-height:1.5;overflow-wrap:anywhere;text-align:left}
+.sn-reference span{display:block}
+.sn-sources .sn-reference{background:var(--bg);padding:.65rem .8rem;border-radius:9px}
 .sn-name {font-weight:650}
-.sn-course-note {margin:.5rem 0 .2rem;border-left:3px solid var(--gold);padding-left:.6rem;color:var(--ink)}
-.sn-review .sn-reference {background:var(--bg);padding:.65rem .8rem .2rem;border-radius:9px;margin-bottom:1rem}
+.sn-course-note {margin:.55rem 0 .1rem;border-left:3px solid var(--gold);padding-left:.6rem;color:var(--ink);font-size:.85rem}
 .sn-reference .muted {font-size:inherit}
-.sn-file .text-button {font-size:.88rem;display:inline-flex;align-items:center;min-height:44px;padding:0}
+.sn-file .text-button {font-size:.88rem;display:inline-flex;align-items:center;min-height:44px;padding:0 .8rem 0 0}
 .sn-file span {display:block;padding-bottom:.6rem}
-.sn-sources h4 {margin-bottom:.3rem}
-@media(max-width:480px){.sn-review{padding:0 .7rem}.sn-review .sn-reference{padding:.6rem .65rem .15rem}}
+.sn-review .sn-collapse{font-size:.8rem;margin:0 auto;display:block;min-height:46px}
+.sn-reader [hidden]{display:none!important}
+.sn-reader,.sn-place{width:100%;min-width:0}
+.sn-reader-title{font-weight:650;text-align:center;font-size:.94rem;line-height:1.35}
+.sn-reminder{max-width:850px;margin:.32rem auto 0;font-size:.81rem;font-weight:500;line-height:1.4;color:var(--ink)}
+.sn-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:.52rem 0;flex:none}
+.sn-controls button{
+  background:var(--paper);color:var(--teal);border-radius:10px;font-size:.8rem;
+  border:1px solid var(--line);padding:0 12px;font-weight:650;min-width:44px;min-height:44px;line-height:1.1;
+}
+.sn-controls button:enabled:hover{background:var(--pale)}
+.sn-controls .sn-symbol{font-size:1.2rem;font-weight:500;padding:0}
+.sn-controls .sn-percent{min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums;font-size:.81rem}
+.sn-controls .sn-expand{margin-left:auto;color:var(--teal);background:var(--pale);border-color:transparent}
+.sn-controls .sn-expand:hover{border-color:var(--teal)}
+.sn-loading{color:var(--muted);text-align:center;padding:.4rem;font-size:.86rem}
+.sn-viewport{
+  width:100%;min-width:0;max-height:max(390px,75vh);max-height:max(390px,75dvh);
+  overflow:auto;overscroll-behavior-x:contain;position:relative;outline:1px solid var(--line);
+  border-radius:6px;background:var(--bg);cursor:grab;user-select:none;-webkit-user-select:none;
+}
+.sn-viewport:active{cursor:grabbing}
+.sn-viewport:focus-visible{outline:3px solid #b77918}
+.sn-page{background:#fff;margin-inline:auto;max-width:none;flex-shrink:0}
+.sn-page canvas{width:100%;height:100%;display:block;max-width:none;max-height:none}
+dialog.sn-lightbox[open]{
+  position:fixed;inset:0;max-width:none;max-height:none;width:100%;height:100vh;height:100dvh;
+  margin:0;border:none;border-radius:0;color:var(--ink);background:var(--paper);overflow:hidden;
+  padding:max(.55rem,env(safe-area-inset-top)) max(.6rem,env(safe-area-inset-right)) max(.6rem,env(safe-area-inset-bottom)) max(.6rem,env(safe-area-inset-left));
+}
+.sn-lightbox::backdrop{background:var(--paper)}
+body:has(.sn-lightbox[open]){overflow:hidden}
+.sn-lightbox .sn-reader{display:flex;flex-direction:column;height:100%;min-height:0}
+.sn-lightbox .sn-controls{align-self:center;width:min(100%,670px)}
+.sn-lightbox .sn-viewport{flex:1;max-height:none;min-height:0}
+.sn-lightbox .sn-page{margin-block:auto}
+@media(max-width:520px){
+  .sn-review{padding-inline:.6rem;margin-inline:-.35rem}
+  .sn-review summary{gap:.45rem}
+  .sn-controls{gap:4px}
+  .sn-controls button{padding:0 8px;min-width:40px;font-size:13px}
+  .sn-controls .sn-percent{font-size:13px}
+  .sn-controls .sn-symbol{font-size:20px}
+  .sn-switch{padding-inline:.55rem;font-size:13px}
+}
+@media(max-height:460px){
+  .sn-lightbox .sn-reader-title{font-size:0}
+  .sn-reminder{font-size:12px;max-height:3.1em;overflow:auto;margin:0 auto}
+  .sn-lightbox .sn-controls{padding:0 0 .35rem}
+}
+.sn-device{margin:.65rem 0;padding:.7rem .85rem;border:1px solid var(--line);border-radius:10px;line-height:1.5;font-size:.88rem;overflow-wrap:anywhere}
+.sn-device .sn-remember{display:flex;align-items:center;gap:.5rem;margin-top:.5rem;cursor:pointer;min-height:40px}
+.sn-remember input{width:20px;height:20px;flex-shrink:0;accent-color:var(--teal)}
+.sn-device .text-button{font-size:.88rem;min-height:44px}
+.sn-device input[hidden],.sn-file input[hidden]{display:none!important}
+.sn-file{font-size:.87rem}

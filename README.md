@@ -14,7 +14,9 @@ NUR2261 Adult Nursing II, using the original NUR2460 pathway design with Adult I
 
 ## Optional review sheets
 
-The 84 Simple Nursing cues are built into the relevant steps. Open the review and choose your own Simple Nursing Study Guides folder to connect the 65 referenced sheets in that tab. File matching happens in your browser. The app does not upload the files. The cues also work without a folder.
+The 84 Simple Nursing study cues stay visible in the lessons. Select **Show PDF** to open the matching sheet in place. Use **+**, **−**, **Fit** or **Full screen** to read it. Select **Hide PDF** above or below the sheet to continue studying.
+
+The site loads the matching PDF from the guides folder when you open it. All 65 original Simple Nursing guides are publicly accessible. No ZIP, folder selection or sign-in is required. The viewer uses [PDF.js](https://github.com/mozilla/pdf.js) under the [Apache 2.0 license](reader/LICENSE).
 
 The new skills lessons cover central lines, IV medication delivery, urinary and ostomy care, feeding tubes and airway clearance. Use your instructor’s procedure and current facility policy for clinical practice. The syllabus and available ATI editions use different page numbers in places, particularly for Mental Health. The reading links follow the topic in the listed edition.
 
@@ -34,7 +36,7 @@ Use **Export progress** and **Import progress** on All paths to move a snapshot 
 
 Earlier Adult II progress migrates on the same site and browser. Existing work is retained. A completed lesson may reopen if it now includes new reading or questions. Responses to the eight revised questions reopen for retry when migrating from the older content edition. The original storage record is retained. Local previews, GitHub Pages, and different browsers have separate storage.
 
-Use **Refresh app** at the bottom to load updates while keeping saved work. Source PDFs and ATI books are not included in this repository. Source references point to the user's assigned materials.
+Use **Refresh app** at the bottom to load updates while keeping saved work. The assigned ATI books are not included in this repository. Source references point to the user's assigned materials.
 
 ## Hosting
 

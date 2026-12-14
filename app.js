@@ -336,7 +336,7 @@ function ecgStrip(n){
     studyTools?.mount({root:main,lessonId:current?.lesson?.id||auxScreen,title:current?.lesson?.title||sourceContext?.lesson?.title});
   }
   function render(route){
-    highlighter.unmount();auxScreen=null;
+    window.AdultGuides?.unmount?.();highlighter.unmount();auxScreen=null;
     const parts=(typeof route==='string'?route:location.hash).slice(1).split('/');
     if(adultRoute(parts)){}
     else if(parts[0]==='lesson')showLesson(parts[1],/^\d+$/.test(parts[2]||'')?Number(parts[2]):0);
