@@ -6,7 +6,7 @@
     const revised=old.contentRevision===D.revision?new Set():new Set(D.revisedQuestions);
     for(const l of data.lessons){
       if(old.done?.[l.id])for(const s of l.steps)if(l.legacy.includes(s.id))state.read[s.id]=true;
-      for(const q of l.checks){
+      for(const q of l.checks.map(x=>(data.originals||[]).find(y=>y.id===x.original)||x)){
         const a=old.answers?.[q.id];if(!a||revised.has(q.id)||!Array.isArray(a.value))continue;
         const value=q.fmt==='X'?a.value.map(v=>v===null?[]:[v]):a.value;
         if(a.submitted&&root.StudyCore.ready(q,value)){

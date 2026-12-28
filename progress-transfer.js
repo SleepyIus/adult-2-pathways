@@ -22,7 +22,7 @@
   }
   function validate(raw,data) {
     if(!object(raw)||raw.version!==1)invalid();
-    const lessons=new Map(data.lessons.map(l=>[l.id,l])),steps=new Set([...data.lessons.flatMap(l=>l.steps.map(s=>s.id)),...(data.highlightScreens||[])]),questions=new Map(data.lessons.flatMap(l=>l.checks.map(q=>[q.id,q])));
+    const lessons=new Map(data.lessons.map(l=>[l.id,l])),steps=new Set([...data.lessons.flatMap(l=>l.steps.map(s=>s.id)),...data.lessons.map(l=>l.id+"-recap"),...(data.highlightScreens||[])]),questions=new Map([...data.lessons.flatMap(l=>l.checks),...(data.originals||[])].map(q=>[q.id,q]));
     const location=x=>object(x)&&x.mode==='lesson'&&lessons.has(x.lesson)&&Number.isInteger(x.index)&&x.index>=0&&x.index<=lessons.get(x.lesson).steps.length+lessons.get(x.lesson).checks.length;
     for(const key of ['read','completed','attempts','drafts','pathLast'])if(!object(raw[key]))invalid();
     for(const [id,value] of Object.entries(raw.read))if(!steps.has(id)||value!==true)invalid();
@@ -34,6 +34,27 @@
       for(const [id,entries] of Object.entries(raw.highlights))if((!steps.has(id)&&!questions.has(id))||!Array.isArray(entries)||entries.some(h=>!core.validHighlight(h)))invalid();
     }
     const normalized=core.normalize(raw,data);
+    if(raw.study!==undefined){
+      if(!object(raw.study))invalid();
+      for(const name of ['editions','results','runs']){
+        if(!Object.hasOwn(raw.study,name))continue;
+        if(!object(raw.study[name]))invalid();
+        for(const [id,v] of Object.entries(raw.study[name])){
+          const n=normalized.study[name][id];
+          if(!n||name==='editions'&&v!==n)invalid();
+          if(name==='results'&&['first','latest','count','total'].some(k=>v[k]!==n[k]))invalid();
+          if(name==='runs'){
+            if(!object(v)||v.at!==n.at||v.done!==n.done||!object(v.answers)||!object(v.flags))invalid();
+            for(const m of ['answers','flags'])for(const [key,value] of Object.entries(v[m]))if(!Object.hasOwn(n[m],key)||JSON.stringify(value)!==JSON.stringify(n[m][key]))invalid();
+            if(data.practiceSets?.has(id)){
+              const rows=data.practiceSets.get(id).questions;
+              if(v.at>rows.length||Object.keys({...v.answers,...v.flags}).some(k=>!rows.some(q=>q.id===k)))invalid();
+              if(v.done&&rows.some(q=>!core.ready(q,v.answers[q.id])))invalid();
+            }
+          }
+        }
+      }
+    }
     const answers=(map,target)=>{
       if(!object(map))invalid();
       for(const [id,a] of Object.entries(map))if(!questions.has(id)||!object(a)||!core.ready(questions.get(id),a.value)||!target[id]||(a.count!==undefined&&(!Number.isSafeInteger(a.count)||a.count<1)))invalid();
@@ -82,6 +103,11 @@
   function merge(current,incoming,data) {
     const a=core.normalize(current,data),b=core.normalize(incoming,data);
     const next={...a,read:{...a.read,...b.read},attempts:{...a.attempts,...b.attempts},drafts:{...a.drafts,...b.drafts},pathLast:{...a.pathLast,...b.pathLast},ecg:{...a.ecg,...b.ecg},reflection:{...a.reflection,...b.reflection},confidence:{...a.confidence,...b.confidence},notes:{...a.notes,...b.notes},last:b.last||a.last,review:b.last?b.review:(b.review||a.review),highlights:core.mergeHighlights(a.highlights,b.highlights)};
+    next.study={};
+    for(const key of Object.keys(a.study)){
+      if(key==='resume')next.study[key]=b.study.resume||(!b.last?a.study.resume:'');
+      else next.study[key]={...a.study[key],...b.study[key]};
+    }
     for(const id of Object.keys(next.attempts))delete next.drafts[id];
     next.missed=[...new Set([...a.missed,...b.missed,...Object.keys(next.attempts)])].filter(id=>next.attempts[id]?!next.attempts[id].correct||next.confidence[id]==='guessed':true);
     return core.normalize(next,data);

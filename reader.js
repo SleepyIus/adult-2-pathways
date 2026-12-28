@@ -294,5 +294,5 @@
     })();
     return root;
   }
-  window.GuideReader={available,reader,selected,device,dispose:()=>[...active].forEach(stop=>stop())};
+  window.GuideReader={library,available,reader,selected,device,dispose:()=>[...active].forEach(stop=>stop())};
 })();

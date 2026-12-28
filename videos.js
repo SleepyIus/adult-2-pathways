@@ -82,5 +82,5 @@
     studyCard.insertBefore(section, studyCard.querySelector('.card-bottom'));
     wire(section);
   }
-  window.AdultVideos = { mountStep };
+  window.AdultVideos = { mountStep, card, wire };
 })();

@@ -172,5 +172,5 @@
     panel.insertBefore(section,panel.querySelector('.source-entry:last-child'));
   }
   if(device.supported)device.ready.then(()=>{if(device.attached)refreshSlots();});
-  window.AdultGuides={mount,appendSources,unmount:dispose,hasReview:screen=>byScreen.has(screen)};
+  window.AdultGuides={courseNotes,review,mount,appendSources,unmount:dispose,hasReview:screen=>byScreen.has(screen)};
 })();

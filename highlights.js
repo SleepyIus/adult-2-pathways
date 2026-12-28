@@ -7,7 +7,7 @@
     const bar=document.createElement('div');
     bar.className='highlight-toolbar';bar.hidden=true;
     bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Text formatting');
-    bar.innerHTML=`<div class="highlight-colors" role="group" aria-label="Color">${colors.map(color=>`<button type="button" class="highlight-swatch" data-color="${color}" data-highlight-color="${color}" aria-label="${color[0].toUpperCase()+color.slice(1)}" title="${color[0].toUpperCase()+color.slice(1)}" aria-pressed="false"><span aria-hidden="true">✓</span></button>`).join('')}<button type="button" class="highlight-cancel" aria-label="Dismiss formatting controls">Done</button></div><div class="highlight-formats" role="group" aria-label="Apply style in selected color"><button type="button" data-style="solid" aria-label="Solid highlight" aria-pressed="false">Solid</button><button type="button" data-style="underline" aria-pressed="false"><span class="underline-label">Underline</span></button><button type="button" data-style="strike" aria-label="Strikethrough" title="Strikethrough" aria-pressed="false"><span class="strike-label">Strike</span></button><button type="button" class="highlight-remove" aria-label="Remove formatting">Remove</button></div>`;
+    bar.innerHTML=`<div class="highlight-colors" role="group" aria-label="Color">${colors.map(color=>`<button type="button" class="highlight-swatch" data-color="${color}" data-highlight-color="${color}" aria-label="${color[0].toUpperCase()+color.slice(1)}" title="${color[0].toUpperCase()+color.slice(1)}" aria-pressed="false"><span aria-hidden="true">✓</span></button>`).join('')}<button type="button" class="quote-note">Note</button><button type="button" class="highlight-cancel" aria-label="Dismiss formatting controls">Done</button></div><div class="highlight-formats" role="group" aria-label="Apply style in selected color"><button type="button" data-style="solid" aria-label="Solid highlight" aria-pressed="false">Solid</button><button type="button" data-style="underline" aria-pressed="false"><span class="underline-label">Underline</span></button><button type="button" data-style="strike" aria-label="Strikethrough" title="Strikethrough" aria-pressed="false"><span class="strike-label">Strike</span></button><button type="button" class="highlight-remove" aria-label="Remove formatting">Remove</button></div>`;
     const notice=document.createElement('div');notice.className='highlight-notice';notice.setAttribute('role','status');notice.hidden=true;
     document.body.append(bar,notice);
     const isControl=node=>bar.contains(node)||Boolean(node?.closest?.('.highlight-trigger'));
@@ -41,7 +41,7 @@
       const existing=colors.find(color=>hasStyle(items,color))||records.filter(h=>items.some(item=>overlaps(h,item))).map(core.highlightColor).find(color=>colors.includes(color));
       pending={items,screen,locked:locked||Boolean(same&&pending.locked),color:same?pending.color:(existing||lastColor)};
       updatePalette();
-      bar.hidden=false;notice.hidden=true;
+      bar.hidden=false;notice.hidden=true;if(!same)placePalette();
     }
     function blocks(){return card?[...card.querySelectorAll('[data-highlight-block]')]:[];}
     function selected(){
@@ -143,7 +143,7 @@
       const start=Number(mark.dataset.markStart),end=Number(mark.dataset.markEnd);
       controls([{block:block.dataset.highlightBlock,start,end,quote:block.textContent.slice(start,end)}],true);
     }
-    function keepSelection(event){const entries=selected();if(entries.length)controls(entries,true);event.preventDefault();}
+    function keepSelection(event){const entries=selected();if(entries.length)controls(entries,true);else if(pending)pending.locked=true;if(event.type==='mousedown')event.preventDefault();}
     function openPalette(){
       const entries=selected();
       if(entries.length)controls(entries,true);
@@ -151,12 +151,17 @@
       else message('Select some lesson text, then tap Highlight.');
     }
     // Capture native selection before touching either set of controls.
-    for(const event of ['pointerdown','mousedown'])bar.addEventListener(event,e=>{if(pending)pending.locked=true;e.preventDefault();});
+    for(const event of ['pointerdown','mousedown'])bar.addEventListener(event,keepSelection);
     for(const button of bar.querySelectorAll('[data-color]'))button.addEventListener('click',()=>{
       if(!pending)return;lastColor=button.dataset.color;pending.color=lastColor;updatePalette();
     });
     for(const button of bar.querySelectorAll('[data-style]'))button.addEventListener('click',()=>saveStyle(button.dataset.style));
     bar.querySelector('.highlight-remove').addEventListener('click',()=>saveStyle(null));
+    bar.querySelector('.quote-note').onclick=()=>{
+      if(!pending)return;
+      const quote=pending.items.map(v=>v.quote).join(' … ');
+      dismiss(true);window.AdultNotebook.quote(quote)
+    };
     bar.querySelector('.highlight-cancel').addEventListener('click',()=>dismiss(true));
     document.addEventListener('selectionchange',selectionChanged);
     for(const event of ['pointerup','touchend','keyup'])document.addEventListener(event,selectionChanged,{passive:true});
@@ -175,15 +180,74 @@
       const mark=event.target.closest?.('mark.user-highlight');
       if(mark&&card?.contains(mark)&&['Enter',' '].includes(event.key)){event.preventDefault();editMark(mark);bar.querySelector('[data-style]').focus();}
     });
-    function unmount(){clearTimeout(timer);dismiss();card=null;screen=null;records=[];notice.hidden=true;}
+// Keep the palette away from a low selection and the Highlight button on short screens.
+    function placePalette(){
+      bar.classList.remove('above-selection');
+      if(innerWidth>800&&!(navigator.maxTouchPoints>0))return;
+      const sel=window.getSelection();
+      if(!sel?.rangeCount||sel.isCollapsed)return;
+      const text=sel.getRangeAt(0).getBoundingClientRect();
+      const action=card?.querySelector('.highlight-trigger')?.getBoundingClientRect();
+      const low=bar.getBoundingClientRect().top-18;
+      if(text.top>bar.offsetHeight+46&&(text.bottom>=low||(action&&action.bottom>=low&&action.top<innerHeight+80)))
+        bar.classList.add('above-selection');
+    }
+
+    // Prefer native word selection and handle dragging. Some touch browsers release a
+    // stationary long press without creating a range. Only fill that gap on plain text.
+    let press=null,holdTimer;
+    function stopPress(){press=null;clearTimeout(holdTimer)}
+    const hasRange=()=>window.getSelection()?.isCollapsed===false;
+    function wordAt(block,x,y){
+      const pos=document.caretPositionFromPoint?.(x,y)||document.caretRangeFromPoint?.(x,y);
+      const node=pos?.offsetNode??pos?.startContainer,offset=pos?.offset??pos?.startOffset;
+      if(node?.nodeType!==Node.TEXT_NODE||!block.contains(node))return;
+      for(const word of node.data.matchAll(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:[-‑'’./][\p{L}\p{M}\p{N}]+)*/gu)){
+        if(word.index>offset)break;
+        const end=word.index+word[0].length;
+        if(end<offset)continue;
+        const range=document.createRange();
+        range.setStart(node,word.index);range.setEnd(node,end);
+        if([...range.getClientRects()].some(r=>x>=r.left-2&&x<=r.right+2&&y>=r.top-3&&y<=r.bottom+3))return range;
+      }
+    }
+    const touchOpts={passive:true,capture:true};
+    document.addEventListener('touchstart',e=>{
+      stopPress();
+      const block=e.target.closest?.('[data-highlight-block]');
+      if(e.touches.length!==1||!block||!card?.contains(block)||hasRange()||
+         e.target.closest('a,button,label,input,select,textarea,[contenteditable],mark,summary'))return;
+      const t=e.touches[0];
+      press={block,x:t.clientX,y:t.clientY,id:t.identifier,time:performance.now(),screen};
+    },touchOpts);
+    function moved(t){return !t||t.identifier!==press.id||Math.hypot(t.clientX-press.x,t.clientY-press.y)>10}
+    document.addEventListener('touchmove',e=>{if(press&&moved(e.touches[0]))stopPress()},touchOpts);
+    for(const event of ['touchcancel','contextmenu','scroll'])document.addEventListener(event,stopPress,touchOpts);
+    document.addEventListener('selectionchange',()=>{if(hasRange())stopPress()});
+    document.addEventListener('touchend',e=>{
+      if(!press||e.touches.length||moved(e.changedTouches[0])||hasRange()||performance.now()-press.time<600)return stopPress();
+      const held=press;press=null;
+      holdTimer=setTimeout(()=>{
+        if(held.screen!==screen||!card?.contains(held.block)||hasRange()||document.hidden||document.querySelector('dialog[open]'))return;
+        const range=wordAt(held.block,held.x,held.y);
+        if(!range)return;
+        const sel=window.getSelection();
+        sel.removeAllRanges();sel.addRange(range);
+        const entries=selected();if(entries.length)controls(entries);
+      },130);
+    },touchOpts);
+    function unmount(){stopPress();clearTimeout(timer);dismiss();card=null;screen=null;records=[];notice.hidden=true;}
     function mount(root,id){
       unmount();if(!root||!id)return;card=root;screen=id;
       for(const choice of card.querySelectorAll('.choice')){
         const input=choice.querySelector('input'),label=choice.querySelector(':scope > span');
         if(input&&label&&!input.hasAttribute('aria-label'))input.setAttribute('aria-label',label.textContent);
       }
-      const assign=(selector,prefix)=>card.querySelectorAll(selector).forEach((node,i)=>{node.dataset.highlightBlock=prefix+'-'+((prefix==='term'||prefix==='definition')?(node.closest('[data-term-index]')?.dataset.termIndex??i):i);});
-      assign('#idea-title','title');assign('.idea-body','body');assign('.teaching-sequence li','sequence');
+      const assign=(selector,prefix)=>{
+       const roots=card.querySelectorAll('[data-part]');
+       (roots.length?[...roots]:[card]).forEach(el=>el.querySelectorAll(selector).forEach((node,i)=>{node.dataset.highlightBlock=prefix+'-'+((prefix==='term'||prefix==='definition')?(node.closest('[data-term-index]')?.dataset.termIndex??i):i);}))
+      };
+      assign('#idea-title, .paired-heading','title');assign('.idea-body','body');assign('.teaching-sequence li','sequence');
       assign('.definition-card dt','term');assign('.definition-card dd','definition');
       assign('.source-note h3','note-title');assign('.source-note p','note-body');
       assign('.explanation h3','explanation-title');assign('.explanation p:not(.muted)','explanation-body');
@@ -191,6 +255,9 @@
       assign('.answer-bank p','answer-bank');assign('.match-row > span:first-child','match-prompt');
       assign('.rationale h4','rationale-heading');assign('.rationale p','rationale-body');assign('.feedback > p','rationale-summary');
       const trigger=card.querySelector('.highlight-trigger');
+      for(const frag of card.querySelectorAll('[data-part]')){
+        if(frag.dataset.part!==id.split('/')[2])for(const el of frag.querySelectorAll('[data-highlight-block]'))el.dataset.highlightBlock='seg'+frag.dataset.part+'-'+el.dataset.highlightBlock;
+      }
       if(trigger){trigger.hidden=false;trigger.onpointerdown=keepSelection;trigger.onmousedown=keepSelection;trigger.onclick=openPalette;}
       paint();
     }

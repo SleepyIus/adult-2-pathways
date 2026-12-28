@@ -1,7 +1,39 @@
 /* Pure scoring and progress helpers. Existing version-1 high-yield progress stays valid. */
 (function (root) {
   'use strict';
-  const fresh = () => ({version:1,layout:2,last:null,pathLast:{},read:{},attempts:{},drafts:{},completed:{},missed:[],review:null,highlights:{},ecg:{},reflection:{},confidence:{},notes:{}});
+  // Optional additions to the original version-1 progress record.
+  function studyState(raw={},data){
+    const s={pages:{},stars:{},dates:{},first:{},reading:{},films:{},journal:{},fast:{},runs:{},editions:{},results:{},resume:''};
+    if(!raw||!data)return s;
+    const qm=new Map([...data.lessons.flatMap(l=>l.checks),...(data.originals||[]),...(data.transfer||[])].map(q=>[q.id,q]));
+    const keys=new Set([...qm.keys(),...data.lessons.flatMap(l=>[l.id,l.id+'-recap',...l.steps.map(a=>a.id)]),...data.highlightScreens||[]]);
+    for(const [k,v] of Object.entries(raw.pages||{}))if(keys.has(k)&&typeof v==='string'&&v.trim())s.pages[k]=v.slice(0,10000);
+    for(const [k,v] of Object.entries(raw.stars||{}))if(keys.has(k)&&v===true)s.stars[k]=true;
+    for(const [k,v] of Object.entries(raw.dates||{}))if(qm.has(k)&&Number.isFinite(v)&&v>0)s.dates[k]=v;
+    for(const [k,v] of Object.entries(raw.first||{}))if(qm.has(k)&&typeof v==='boolean')s.first[k]=v;
+    for(const [k,v] of Object.entries(raw.reading||{}))if(/^(read|apply|recall)-[a-zA-Z0-9-]{1,18}$/.test(k)&&v===true)s.reading[k]=true;
+    for(const [k,v] of Object.entries(raw.films||{}))if(/^(youtube|vimeo)-[\w-]+$/.test(k)&&['saved','watched'].includes(v))s.films[k]=v;
+    for(const [k,v] of Object.entries(raw.fast||{}))if(keys.has(k)&&v===true)s.fast[k]=true;
+    for(const [k,v] of Object.entries(raw.journal||{}))if(/^[a-zA-Z0-9_-]+$/.test(k)&&!Object.hasOwn(Object.prototype,k)&&v&&typeof v.text==='string'){
+      s.journal[k]={text:v.text.slice(0,10000),date:Number.isFinite(v.date)?v.date:0,question:qm.has(v.question)?v.question:''};
+    }
+    for(const [id,v] of Object.entries(raw.editions||{}))if(qm.get(id+'-v2')?.original===id&&['v1','v2'].includes(v))s.editions[id]=v;
+    const allowedRun=id=>/^(A|B|CASE[0-4](?:v2)?|ECGCARE(?:v2)?|matrix(?:v2)?|matching|multiple|order|pairs|TA|TB|TC)$/.test(id);
+    for(const [id,v] of Object.entries(raw.results||{}))if(allowedRun(id)&&v&&[v.first,v.latest,v.total,v.count].every(Number.isSafeInteger)&&v.count>=1&&v.total>0&&v.first>=0&&v.first<=v.total&&v.latest>=0&&v.latest<=v.total)s.results[id]={first:v.first,latest:v.latest,total:v.total,count:v.count};
+    const ordered=new Map(data.lessons.flatMap(l=>l.steps.filter(s=>s.flow).map(s=>[s.id,{fmt:'O',choices:s.flow}])));
+    for(const [k,v] of Object.entries(raw.runs||{}))if(allowedRun(k)&&v&&typeof v==='object'){
+      const r=s.runs[k]={done:v.done===true,at:Math.max(0,Math.min(100,parseInt(v.at)||0)),answers:{},flags:{}};
+      for(const [id,a] of Object.entries(v.answers||{})){
+        const q=k==='order'?ordered.get(id):qm.get(id);
+        if(q&&Array.isArray(a)&&a.length<100&&(custom(q)?clinicalDraft(q,a):a.every(x=>q.fmt==='X'?Array.isArray(x)&&x.every(y=>validIndex(y,q)):x===null||validIndex(x,q))))r.answers[id]=a;
+      }
+      for(const [id,b] of Object.entries(v.flags||{}))if((k==='order'?ordered:qm).has(id)&&b===true)r.flags[id]=true;
+    }
+    if(typeof raw.resume==='string'&&/^(fast|test)\/[\w-]+\/\d{1,3}$/.test(raw.resume))s.resume=raw.resume;
+    return s;
+  }
+
+  const fresh = () => ({study:studyState(),version:1,layout:2,last:null,pathLast:{},read:{},attempts:{},drafts:{},completed:{},missed:[],review:null,highlights:{},ecg:{},reflection:{},confidence:{},notes:{}});
   const highlightColors=['yellow','green','blue','pink'];
   const highlightStyles=[...highlightColors,'underline','strike'];
   const highlightStyle=h=>h.style||'yellow';
@@ -74,9 +106,33 @@
   }
   const validIndex=(v,q)=>Number.isInteger(v)&&v>=0&&v<q.choices.length;
   const uniqueValid=(v,q)=>Array.isArray(v)&&new Set(v).size===v.length&&v.every(x=>validIndex(x,q));
+
+  const custom=q=>q.groups||q.fmt==='N';
+  function clinicalDraft(q,a){
+    if(!Array.isArray(a))return false;
+    if(q.fmt==='N')return a.length===1&&typeof a[0]==='string'&&a[0].length<=24;
+    return a.length===q.groups.length&&a.every((r,i)=>uniqueValid(r,q.groups[i])&&r.length<=q.groups[i].key.length);
+  }
+  function clinicalReady(q,a){
+    if(!clinicalDraft(q,a))return false;
+    if(q.fmt==='N'){
+      const s=a[0].trim().replace(',','.');
+      return /^(?:\d{1,9}(?:\.\d{1,5})?|\.\d{1,5})$/.test(s)&&
+        (s.split('.')[1]||'').replace(/0+$/,'').length<=(q.key[0].split('.')[1]||'').length;
+    }
+    return a.every((r,i)=>r.length===q.groups[i].key.length);
+  }
+  function clinicalScore(q,a){
+    if(q.fmt==='N')return Number(a[0].trim().replace(',','.'))===Number(q.key[0]);
+    return q.groups.every((g,i)=>sameSet(a[i],g.key));
+  }
+
+
+
   function ready(q,value){
+    if(custom(q))return clinicalReady(q,value);
     if(!Array.isArray(value))return false;
-    if(q.fmt==='X')return value.length===q.rows.length&&value.every(row=>uniqueValid(row,q)&&row.length>0);
+    if(q.fmt==='X')return value.length===q.rows.length&&value.every(row=>uniqueValid(row,q)&&(q.exclusive?row.length===1:row.length>0));
     if(q.fmt==='M')return value.length===q.pairs.length&&value.every(v=>validIndex(v,q));
     if(q.fmt==='O')return value.length===q.choices.length&&uniqueValid(value,q);
     if(!uniqueValid(value,q))return false;
@@ -85,20 +141,21 @@
   const sameSet=(a,b)=>a.length===b.length&&b.every(v=>a.includes(v));
   function score(q,value){
     if(!ready(q,value))return false;
+    if(custom(q))return clinicalScore(q,value);
     if(q.fmt==='X')return q.key.every((row,i)=>sameSet(value[i],row));
     return ['M','O'].includes(q.fmt)?q.key.every((v,i)=>v===value[i]):sameSet(value,q.key);
   }
-  function progress(lesson,state){const ideas=lesson.steps.filter(s=>state.read[s.id]).length,checks=lesson.checks.filter(q=>state.attempts[q.id]).length;return {ideas,checks,done:ideas+checks,total:lesson.steps.length+lesson.checks.length};}
+  function progress(lesson,state){const ideas=lesson.steps.filter(s=>state.read[s.id]).length,checks=lesson.checks.filter(q=>state.attempts[q.id]||(q.original&&state.attempts[q.original])).length;return {ideas,checks,done:ideas+checks,total:lesson.steps.length+lesson.checks.length};}
   function lessonComplete(lesson,state){const p=progress(lesson,state);return p.done===p.total;}
   function normalize(raw,data){
     if(!raw||raw.version!==1)return fresh();
-    const state=fresh(),lessons=new Map(data.lessons.map(l=>[l.id,l])),steps=new Set([...data.lessons.flatMap(l=>l.steps.map(s=>s.id)),...(data.highlightScreens||[])]),questions=new Map(data.lessons.flatMap(l=>l.checks.map(q=>[q.id,q])));
+    const state=fresh(),lessons=new Map(data.lessons.map(l=>[l.id,l])),steps=new Set([...data.lessons.flatMap(l=>l.steps.map(s=>s.id)),...data.lessons.map(l=>l.id+"-recap"),...(data.highlightScreens||[])]),questions=new Map([...data.lessons.flatMap(l=>l.checks),...(data.originals||[])].map(q=>[q.id,q]));
     if(raw.layout!==2){
       const move=loc=>{
         if(loc?.mode!=='lesson'||!Number.isInteger(loc.index))return loc;
         const l=lessons.get(loc.lesson),id=l?.legacy?.[loc.index];
         if(!id)return loc;
-        const index=[...l.steps,...l.checks,{id:'recap'}].findIndex(x=>x.id===id);
+        const index=[...l.steps,...l.checks,{id:'recap'}].findIndex(x=>x.id===id||x.original===id);
         return index<0?loc:{...loc,index};
       };
       raw={...raw,last:move(raw.last),pathLast:Object.fromEntries(Object.entries(raw.pathLast||{}).map(([k,v])=>[k,move(v)])),review:raw.review?{...raw.review,returnTo:move(raw.review.returnTo)}:raw.review};
@@ -108,8 +165,9 @@
     }
     const validLocation=x=>x?.mode==='lesson'&&lessons.has(x.lesson)&&Number.isInteger(x.index)&&x.index>=0&&x.index<=lessons.get(x.lesson).steps.length+lessons.get(x.lesson).checks.length;
     function draft(q,v){
+      if(custom(q))return clinicalDraft(q,v);
       if(!Array.isArray(v))return false;
-      if(q.fmt==='X')return v.length===q.rows.length&&v.every(r=>uniqueValid(r,q));
+      if(q.fmt==='X')return v.length===q.rows.length&&v.every(r=>uniqueValid(r,q)&&(!q.exclusive||r.length<=1));
       return v.length<=(['M','O'].includes(q.fmt)?q.key.length:q.choices.length)&&v.every(x=>x===null||validIndex(x,q));
     }
     for(const id of steps)if(raw.read?.[id]===true)state.read[id]=true;
@@ -136,6 +194,7 @@
     for(const [id,text] of Object.entries(raw.notes||{}))if((lessons.has(id)||(data.highlightScreens||[]).includes(id))&&typeof text==='string'&&text.length)state.notes[id]=text.slice(0,10000);
     for(const [id,value] of Object.entries(raw.confidence||{}))if(questions.has(id)&&['confident','guessed',''].includes(value))state.confidence[id]=value;
     if(raw.last?.mode==='ecg'&&Number.isInteger(raw.last.index)&&raw.last.index>=0&&raw.last.index<12)state.last=raw.last;
+    state.study=studyState(raw.study,data);
     return state;
   }
   root.StudyCore={fresh,ready,score,progress,lessonComplete,normalize,validHighlight,highlightStyle,highlightColor,highlightRanges,formatHighlights,reanchorHighlight,mergeHighlights};
